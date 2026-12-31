@@ -64,11 +64,18 @@ let views=[],big=null,last=0;
 
 /* ---------- list ---------- */
 const count=a=>new Set(a.map(o=>o.c)).size,day=d=>d?d.slice(5).replace('-','/').replace(/^0/,''):'還沒定';
-let shown='';
+let shown='',seen=null,news=new Set();
+/* new orders: ids are scrambled, so what is kept on the device names nobody */
+async function findNew(O){
+ if(!seen){const ids=O.map(o=>o.id).filter(Boolean);try{seen=await store('readonly',s=>s.get('seen'));if(!seen&&ids.length){seen=ids;await store('readwrite',s=>s.put(seen,'seen'))}}catch(e){seen=ids}}
+ news=new Set(O.filter(o=>o.id&&seen&&!seen.includes(o.id)&&o.g!=='已完成').map(o=>o.id));badge()}
+function badge(){const n=news.size,b=$('fresh');if(b){b.hidden=!n;b.textContent=n+' 筆新訂單'}const q=n?navigator.setAppBadge?.(n):navigator.clearAppBadge?.();q?.catch?.(()=>{})}
+function mark(card,o){if(!news.has(o.id))return card;const d=el('button',{className:'dot',title:'新訂單'});d.setAttribute('aria-label','新訂單，按一下就當作看過');card.classList.add('new');card.append(d);
+ card.addEventListener('click',()=>{if(!news.delete(o.id))return;d.remove();card.classList.remove('new');seen=[...seen,o.id];badge();store('readwrite',s=>s.put(seen,'seen')).catch(()=>{})});return card}
 function paint(data){
  const O=data.orders,isDone=o=>o.g==='已完成',ready=O.filter(o=>!isDone(o)&&o.model),make=O.filter(o=>!isDone(o)&&!o.model),done=O.filter(isDone),M=$('main');M.textContent='';views=[];
  $('when').textContent='更新：'+new Date(data.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
- const live=[...ready,...make];M.append(el('p',{className:'all'},'現在有 ',el('b',{textContent:count(live)+' 位客戶'}),'：'+[...new Set(live.map(o=>o.c))].join('、')));
+ const live=[...ready,...make];M.append(el('p',{className:'all'},'現在有 ',el('b',{textContent:count(live)+' 位客戶'}),'：'+[...new Set(live.map(o=>o.c))].join('、')),el('button',{id:'fresh',hidden:true,onclick:()=>document.querySelector('.card.new')?.scrollIntoView({block:'center',behavior:'smooth'})}));
  const A=el('section',{},el('h2',{},'訂製好，要印的',el('span',{textContent:ready.length})));if(!ready.length)A.append(el('p',{className:'none',textContent:'目前沒有要印的。'}));
  for(const o of ready){
   const cv=el('canvas',{tabIndex:0}),hint=el('span',{textContent:'正在打開圖檔…'}),v=new View(cv);cv.setAttribute('role','img');cv.setAttribute('aria-label',o.i+' 3D 圖檔');views.push(v);
@@ -76,13 +83,13 @@ function paint(data){
   const slots=el('div',{className:'slots'});for(const [a,b,c] of o.slots||[]){const i=el('i');i.style.background=c;slots.append(el('div',{},i,el('span',{},el('b',{textContent:a}),b)))}
   const see=el('button',{className:'main',textContent:'打開 3D 圖檔',disabled:true}),get=el('button',{textContent:'存列印檔'});
   see.onclick=()=>enlarge(o,v.model);get.onclick=()=>save(o,get);
-  A.append(el('article',{className:'card'},el('div',{className:'stage'},cv,hint),el('div',{className:'body'},
-   el('div',{},el('div',{className:'who',textContent:o.c}),el('div',{textContent:[o.i,o.n,o.size].filter(Boolean).join('，')}),el('div',{className:'what',textContent:'交貨：'+day(o.d)+(o.time?'，要印'+o.time:'')+(o.m?'，價格：'+o.m:'')}),el('div',{className:'what',textContent:'進度：'+o.g})),slots,el('div',{className:'go'},see,get))));
+  A.append(mark(el('article',{className:'card'},el('div',{className:'stage'},cv,hint),el('div',{className:'body'},
+   el('div',{},el('div',{className:'who',textContent:o.c}),el('div',{textContent:[o.i,o.n,o.size].filter(Boolean).join('，')}),el('div',{className:'what',textContent:'交貨：'+day(o.d)+(o.time?'，要印'+o.time:'')+(o.m?'，價格：'+o.m:'')}),el('div',{className:'what',textContent:'進度：'+o.g})),slots,el('div',{className:'go'},see,get))),o));
   if(!gl){hint.textContent='這台裝置不能顯示 3D';continue}
   unlock(o.model).then(ab=>{v.model=readModel(ab,o.lift);v.dirty=true;hint.textContent=matchMedia('(pointer:coarse)').matches?'用手指轉轉看':'用滑鼠拖著轉';see.disabled=false;cv.dataset.tris=v.model.tris}).catch(()=>{hint.textContent='圖檔打不開，連上網路後再試一次'})}
  const B=el('section',{},el('h2',{},'還在訂製模型',el('span',{textContent:make.length})));if(!make.length)B.append(el('p',{className:'none',textContent:'目前沒有在訂製的。'}));
- for(const o of make)B.append(el('article',{className:'card row'},o.pic?el('img',{src:o.pic,alt:o.i+'草稿'}):el('span'),el('div',{},el('b',{textContent:o.c}),el('div',{textContent:[o.i,o.n].filter(Boolean).join('，')}),o.w&&el('span',{className:'wait',textContent:o.w==='老闆'?'等你處理':'等客戶回覆'}),el('p',{textContent:o.x}))));
- M.append(A,B);if(done.length)M.append(el('p',{className:'done',textContent:'已完成：'+done.map(o=>o.i).join('、')}))}
+ for(const o of make)B.append(mark(el('article',{className:'card row'},o.pic?el('img',{src:o.pic,alt:o.i+'草稿'}):el('span'),el('div',{},el('b',{textContent:o.c}),el('div',{textContent:[o.i,o.n].filter(Boolean).join('，')}),o.w&&el('span',{className:'wait',textContent:o.w==='老闆'?'等你處理':'等客戶回覆'}),el('p',{textContent:o.x}))),o));
+ M.append(A,B);if(done.length)M.append(el('p',{className:'done',textContent:'已完成：'+done.map(o=>o.i).join('、')}));badge()}
 function enlarge(o,model){if(!big)big=new View($('bcv'),true);big.model=model;big.yaw=Math.PI-.45;big.pitch=.22;big.zoom=1;big.spin=false;mode(false);$('bname').textContent=o.i;$('bsub').textContent=[o.c,o.size].filter(Boolean).join('，');$('big').showModal()}
 const mode=p=>{big.plate=p;big.pitch=p?.7:.22;big.dirty=true;$('whole').setAttribute('aria-pressed',!p);$('plate').setAttribute('aria-pressed',p)};
 $('whole').onclick=()=>mode(false);$('plate').onclick=()=>mode(true);$('bx').onclick=()=>$('big').close();
@@ -90,13 +97,13 @@ async function save(o,b){b.disabled=true;b.textContent='正在準備…';try{con
 
 /* ---------- open, lock, refresh ---------- */
 const show=on=>{$('top').hidden=$('main').hidden=!on;$('gate').hidden=on};
-async function refresh(k=keys){const d=JSON.parse(new TextDecoder().decode(await unlock('d.bin',k))),same=JSON.stringify(d.orders);if(same!==shown||$('main').hidden){shown=same;paint(d)}navigator.serviceWorker?.controller?.postMessage({keep:d.orders.flatMap(o=>[o.model,o.print]).filter(Boolean)});return d}
+async function refresh(k=keys){const d=JSON.parse(new TextDecoder().decode(await unlock('d.bin',k))),same=JSON.stringify(d.orders);if(same!==shown||$('main').hidden){shown=same;await findNew(d.orders);paint(d)}navigator.serviceWorker?.controller?.postMessage({keep:d.orders.flatMap(o=>[o.model,o.print]).filter(Boolean)});return d}
 async function enter(code){code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==20){$('oops').textContent='鑰匙是 20 個字，再看一次。';return}
  $('open').disabled=true;$('oops').textContent='正在打開…';
  try{const k=await makeKeys(code);await unlock('d.bin',k);keys=k;await refresh();await store('readwrite',s=>s.put(k,'k'));$('code').value='';$('oops').textContent='';show(true)}
  catch(e){$('oops').textContent=e.message==='key'?'鑰匙不對，再看一次。':'連不上，檢查網路後再試一次。'}$('open').disabled=false}
 $('open').onclick=()=>enter($('code').value);$('code').onkeydown=e=>{if(e.key==='Enter')enter(e.target.value)};
-$('lock').onclick=async()=>{await store('readwrite',s=>s.delete('k'));keys=null;shown='';views=[];$('main').textContent='';if($('big').open)$('big').close();show(false)};
+$('lock').onclick=async()=>{await store('readwrite',s=>s.delete('k'));keys=null;shown='';news.clear();badge();views=[];$('main').textContent='';if($('big').open)$('big').close();show(false)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&keys)refresh().catch(()=>{})});setInterval(()=>{if(!document.hidden&&keys)refresh().catch(()=>{})},120000);
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});$('install').onclick=async()=>{ask.prompt();await ask.userChoice;$('install').hidden=true};addEventListener('appinstalled',()=>$('install').hidden=true);
 (async()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

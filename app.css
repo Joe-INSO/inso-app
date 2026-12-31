@@ -36,3 +36,8 @@ dialog canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab
 .seg{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom));display:flex;background:#1a1410e6;border:1px solid var(--line);border-radius:14px;padding:4px}.seg button{border:0;background:none;white-space:nowrap}.seg [aria-pressed=true]{background:var(--orange);color:#1d0d02}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,90px);background:#fff5ea;color:#22150b;padding:12px 18px;border-radius:12px;font-weight:700;transition:transform .2s;max-width:88vw;width:max-content;visibility:hidden}#toast.on{transform:translate(-50%,0);visibility:visible}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* new order */
+.card{position:relative}.card .dot{position:absolute;top:2px;right:2px;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;z-index:2}.dot::after{content:'';position:absolute;top:12px;right:12px;width:14px;height:14px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 3px #15110e;animation:pop .35s ease-out}
+#fresh{grid-column:1/-1;justify-self:start;margin:-18px 0 0;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ff3b30;background:#3a1512;color:#fff1ee;font-weight:700}#fresh[hidden]{display:none}#fresh::before{content:'';width:10px;height:10px;border-radius:50%;background:#ff3b30}
+@keyframes pop{from{transform:scale(0)}}@media(prefers-reduced-motion:reduce){.dot::after{animation:none}}
