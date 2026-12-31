@@ -2,8 +2,8 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self' data:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self' data:;connect-src 'self' https://inso-app-ca649-default-rtdb.asia-southeast1.firebasedatabase.app;manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#15110e">
@@ -34,7 +34,13 @@
  <div class="bhead"><div><b id="bname"></b><span id="bsub"></span></div><button id="bx" aria-label="關閉">✕</button></div>
  <div class="seg" role="group" aria-label="看法"><button id="whole" aria-pressed="true">成品</button><button id="plate" aria-pressed="false">列印擺法</button></div>
 </dialog>
+<dialog id="talk" aria-labelledby="tname">
+ <div class="thead"><button id="tx" aria-label="回到訂單">←</button><div><b id="tname"></b><span id="tstate" role="status"></span></div></div>
+ <div id="tlist" tabindex="0" aria-label="LINE 對話"></div>
+ <div class="tbox"><textarea id="ttext" rows="1" maxlength="1000" aria-label="回覆客戶" placeholder="回覆客戶"></textarea><button id="tsend" class="main" disabled>傳送</button></div>
+</dialog>
 <div id="toast" role="status"></div>
+<script src="talk.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
