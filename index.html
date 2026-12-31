@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self';style-src 'self';img-src 'self' data:;connect-src 'self';manifest-src 'self';worker-src 'self';base-uri 'none';form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#15110e">
+<title>印獸訂單</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="印獸訂單">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header hidden id="top">
+ <div class="brand"><img src="logo.png" alt=""><div><h1>印獸訂單</h1><p id="when"></p></div></div>
+ <div class="acts"><button id="install" class="quiet" hidden>安裝到這台</button><button id="lock" class="quiet">上鎖</button></div>
+</header>
+<main id="main" hidden></main>
+<section id="gate" hidden>
+ <img src="icon-192.png" alt="">
+ <h1>印獸訂單</h1>
+ <p>輸入鑰匙，才看得到客戶和圖檔。</p>
+ <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="鑰匙" placeholder="XXXXX-XXXXX-XXXXX-XXXXX">
+ <button id="open" class="main">打開</button>
+ <p id="oops" role="alert"></p>
+</section>
+<dialog id="big" aria-labelledby="bname">
+ <canvas id="bcv"></canvas>
+ <div class="bhead"><div><b id="bname"></b><span id="bsub"></span></div><button id="bx" aria-label="關閉">✕</button></div>
+ <div class="seg" role="group" aria-label="看法"><button id="whole" aria-pressed="true">成品</button><button id="plate" aria-pressed="false">列印擺法</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
