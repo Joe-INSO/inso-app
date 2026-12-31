@@ -33,9 +33,13 @@ function readModel(ab,lift){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);
   parts.push({vao,m:p.m,g:p.g,col:[1,3,5].map(i=>parseInt(p.c.slice(i,i+2),16)/255),lo,hi})}
  return{parts,lift:lift||[],tris:h.tris}}
-function place(m,plate){ // where each half goes
+/* sets on the first plate: the number the owner chose, standing where the print file puts them */
+const sheet=o=>{const s=sets?.o[o.k];return o.spots?{at:o.spots,n:s?.p?.length&&s.s==='ok'?s.p[0].c:1}:null};
+let bed;function bedOf(){if(!bed){const V=new Float32Array([0,0,-.15,256,0,-.15,256,256,-.15,0,256,-.15]),vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,V,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.disableVertexAttribArray(1);bed=vao}return bed}
+function place(m,plate,sh){ // where each half goes
  const gs=[...new Set(m.parts.map(p=>p.g))].sort(),wide=Math.max(...m.parts.map(p=>p.hi[0]-p.lo[0])),mv={};
  gs.forEach((g,i)=>mv[g]=plate?[(i-(gs.length-1)/2)*(wide+7),0,0]:[0,0,m.lift[g]||0]);
+ if(plate&&sh){const at=[];for(let i=0;i<sh.n*gs.length;i++){const s=sh.at[i];(at[i%gs.length]??=[]).push([s[0],s[1],0])}const all={};gs.forEach((g,i)=>all[g]=at[i]);return{all,mid:[128,128,8],R:150}}
  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const p of m.parts)for(let a=0;a<3;a++){lo[a]=Math.min(lo[a],p.lo[a]+mv[p.g][a]);hi[a]=Math.max(hi[a],p.hi[a]+mv[p.g][a])}
  return{mv,mid:lo.map((x,a)=>(x+hi[a])/2),R:Math.hypot(...lo.map((x,a)=>hi[a]-x))/2}}
 class View{
@@ -53,11 +57,12 @@ class View{
   if(this.dirty){this.dirty=false;this.draw(w,h)}}
  draw(w,h){
   if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h}
-  const s=place(this.model,this.plate),cp=Math.cos(this.pitch),z=[Math.sin(this.yaw)*cp,-Math.cos(this.yaw)*cp,Math.sin(this.pitch)],x=[Math.cos(this.yaw),Math.sin(this.yaw),0],y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
+  const s=place(this.model,this.plate,this.sheet),cp=Math.cos(this.pitch),z=[Math.sin(this.yaw)*cp,-Math.cos(this.yaw)*cp,Math.sin(this.pitch)],x=[Math.cos(this.yaw),Math.sin(this.yaw),0],y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
   const asp=w/h,fov=.3,half=Math.min(fov,Math.atan(Math.tan(fov)*asp)),D=s.R/Math.sin(half)*(this.plate?1.02:this.full?.86:.76)*this.zoom,e=s.mid.map((m,i)=>m+z[i]*D),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const f=1/Math.tan(fov),near=Math.max(.5,D-s.R*1.3),far=D+s.R*1.3,A=(far+near)/(near-far),B=2*far*near/(near-far),V=[x,y,z].map(a=>[...a,-dot(a,e)]),m=[];for(let c=0;c<4;c++)m.push(V[0][c]*f/asp,V[1][c]*f,V[2][c]*A+(c===3?B:0),-V[2][c]);
   gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(P);const u=P.u;gl.uniformMatrix4fv(u.cam,false,m);gl.uniform3f(u.eye,...e);gl.uniform3f(u.R,...x);gl.uniform3f(u.U,...y);
-  for(const p of this.model.parts){gl.uniform3f(u.mv,...s.mv[p.g]);gl.uniform3f(u.col,...p.col);gl.bindVertexArray(p.vao);gl.drawElements(gl.TRIANGLES,p.m,gl.UNSIGNED_INT,0)}
+  if(s.all){gl.uniform3f(u.mv,0,0,0);gl.uniform3f(u.col,.42,.38,.36);gl.bindVertexArray(bedOf());gl.vertexAttrib3f(1,0,0,1);gl.drawArrays(gl.TRIANGLE_FAN,0,4)}
+  for(const p of this.model.parts){gl.uniform3f(u.col,...p.col);gl.bindVertexArray(p.vao);for(const v of s.all?s.all[p.g]:[s.mv[p.g]]){gl.uniform3f(u.mv,...v);gl.drawElements(gl.TRIANGLES,p.m,gl.UNSIGNED_INT,0)}}
   const g=this.cv.getContext('2d');g.clearRect(0,0,w,h);g.drawImage(glc,0,0)}}
 let views=[],big=null,last=0;
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(50,now-last||0);last=now;if($('big').open)big&&big.tick(dt);else for(const v of views)v.tick(dt)})(0);
@@ -91,8 +96,8 @@ function paint(data){
  const B=el('section',{},el('h2',{},'還在訂製模型',el('span',{textContent:make.length})));if(!make.length)B.append(el('p',{className:'none',textContent:'目前沒有在訂製的。'}));
  for(const o of make)B.append(mark(el('article',{className:'card row'},o.pic?el('img',{src:o.pic,alt:o.i+'草稿'}):el('span'),el('div',{},el('b',{textContent:o.c}),el('div',{textContent:[o.i,o.n].filter(Boolean).join('，')}),o.w&&el('span',{className:'wait',textContent:o.w==='老闆'?'等你處理':'等客戶回覆'}),el('p',{textContent:o.x}),say(o))),o));
  M.append(A,B);if(done.length)M.append(el('p',{className:'done',textContent:'已完成：'+done.map(o=>o.i).join('、')}));badge()}
-function enlarge(o,model){if(!big)big=new View($('bcv'),true);big.model=model;big.yaw=Math.PI-.45;big.pitch=.22;big.zoom=1;big.spin=false;mode(false);$('bname').textContent=o.i;$('bsub').textContent=[o.c,o.size].filter(Boolean).join('，');$('big').showModal()}
-const mode=p=>{big.plate=p;big.pitch=p?.7:.22;big.dirty=true;$('whole').setAttribute('aria-pressed',!p);$('plate').setAttribute('aria-pressed',p)};
+function enlarge(o,model){if(!big)big=new View($('bcv'),true);big.model=model;big.sheet=sheet(o);big.info=[o.c,o.size].filter(Boolean).join('，');big.yaw=Math.PI-.45;big.pitch=.22;big.zoom=1;big.spin=false;mode(false);$('bname').textContent=o.i;$('big').showModal()}
+const mode=p=>{big.plate=p;big.pitch=p?.95:.22;big.yaw=p?0:Math.PI-.45;big.zoom=1;$('bsub').textContent=p&&big.sheet?'一盤 '+big.sheet.n+' 組':big.info;big.dirty=true;$('whole').setAttribute('aria-pressed',!p);$('plate').setAttribute('aria-pressed',p)};
 $('whole').onclick=()=>mode(false);$('plate').onclick=()=>mode(true);$('bx').onclick=()=>$('big').close();
 function keep(d,name){const u=URL.createObjectURL(d),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function save(o,b,k,x){const was=b.textContent;b.disabled=true;b.textContent='準備中…';

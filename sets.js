@@ -22,13 +22,13 @@ function setsFor(o){const min=el('button',{textContent:'−'}),num=el('input',{t
   if(s.s!=='ok'){info.textContent=s.n+' 組的列印檔沒做成，再按一次「確定」試試';return}
   const plates=s.p.reduce((a,p)=>a+p.x,0),g=Object.values(s.g).reduce((a,b)=>a+b,0);info.textContent=s.n+' 組的列印檔好了：'+(plates>1?'分 '+plates+' 盤，':'1 盤，')+'要印'+hours(s.sec)+'，材料約 '+Math.round(g)+' 克';
   for(const x of o.slots||[])if(x.gram&&s.g[x[3]])x.gram.textContent='約 '+Math.max(1,Math.round(s.g[x[3]]))+' 克';
-  for(const p of s.p){const b=el('button',{className:'wide',textContent:s.p.length===1&&p.x===1?'存列印檔':'存 '+p.c+' 組的列印檔'+(p.x>1?'（印 '+p.x+' 次）':'')});b.onclick=()=>savePrint(o,b,p);got.append(b)}
-  for(const [t,k,x] of [['存 .3MF','m3','.3mf'],['存 .STL','stl','.stl']])if(o[k]){const b=el('button',{textContent:t});b.onclick=()=>save(o,b,k,x);got.append(b)}};
+  for(const p of s.p){const n='（'+p.c+' 組'+(p.x>1?'，印 '+p.x+' 次':'')+'）',b=el('button',{className:'wide',textContent:'存列印檔'+n});b.onclick=()=>savePart(o,b,p,p.c+'組.gcode.3mf');got.append(b);if(p.m){const a=el('button',{className:'wide',textContent:'存 .3MF'+n});a.onclick=()=>savePart(o,a,p.m,p.c+'組.3mf');got.append(a)}}
+  for(const [t,k,x] of [['存 .3MF（1 組）','m3','.3mf'],['存 .STL（1 組）','stl','.stl']])if(o[k]&&!(k==='m3'&&s.p.every(p=>p.m))){const b=el('button',{className:'wide',textContent:t});b.onclick=()=>save(o,b,k,x);got.append(b)}};
  setBox.set(o.k,{draw,tell:t=>{info.textContent=t;state()}});state();
  const box=el('div',{className:'sets'},el('div',{className:'pick'},el('b',{textContent:'要印幾組'}),el('div',{className:'step'},min,num,plus),ok),info,got);if(sets)draw();return box}
-async function savePrint(o,b,p){const was=b.textContent;b.disabled=true;b.textContent='下載中…';
+async function savePart(o,b,p,name){const was=b.textContent;b.disabled=true;b.textContent='下載中…';
  try{const part=Array(p.k);let next=0,done=0;await Promise.all(Array.from({length:4},async()=>{while(next<p.k){const i=next++,r=await fetch(line.root+'f/'+p.f+'-'+i+'.json',{referrerPolicy:'no-referrer'}),s=r.ok&&await r.json();if(typeof s!=='string')throw Error('net');part[i]=Uint8Array.from(atob(s),x=>x.charCodeAt(0));b.textContent='下載中 '+Math.round(++done/p.k*100)+'%'}}));
   const a=new Uint8Array(await new Blob(part).arrayBuffer()),n=a.length-32;if(btoa(String.fromCharCode(...a.slice(n)))!==p.h||!await crypto.subtle.verify('HMAC',line.m,a.slice(n),a.subarray(0,n)))throw Error('key');
-  keep(new Blob([await crypto.subtle.decrypt({name:'AES-CBC',iv:a.slice(0,16)},line.e,a.subarray(16,n))],{type:'model/3mf'}),o.i+'-'+p.c+'組.gcode.3mf');toast('列印檔存好了，用拓竹軟體打開它')}
+  keep(new Blob([await crypto.subtle.decrypt({name:'AES-CBC',iv:a.slice(0,16)},line.e,a.subarray(16,n))],{type:'model/3mf'}),o.i+'-'+name);toast(name+' 存好了，用拓竹軟體打開它')}
  catch(e){toast('拿不到檔案，等一下再試一次');loadSets()}b.disabled=false;b.textContent=was}
 document.addEventListener('visibilitychange',()=>loadSets());
