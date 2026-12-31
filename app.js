@@ -81,10 +81,10 @@ function paint(data){
   const cv=el('canvas',{tabIndex:0}),hint=el('span',{textContent:'正在打開圖檔…'}),v=new View(cv);cv.setAttribute('role','img');cv.setAttribute('aria-label',o.i+' 3D 圖檔');views.push(v);
   cv.onkeydown=e=>{const d={ArrowLeft:-.15,ArrowRight:.15}[e.key];if(d){e.preventDefault();v.spin=false;v.turn(d,0)}};
   const slots=el('div',{className:'slots'});for(const [a,b,c] of o.slots||[]){const i=el('i');i.style.background=c;slots.append(el('div',{},i,el('span',{},el('b',{textContent:a}),b)))}
-  const see=el('button',{className:'main',textContent:'打開 3D 圖檔',disabled:true}),get=el('button',{textContent:'存列印檔'});
-  see.onclick=()=>enlarge(o,v.model);get.onclick=()=>save(o,get);
+  const see=el('button',{className:'main',textContent:'打開 3D 圖檔',disabled:true}),gets=[['存列印檔','print','.gcode.3mf'],['存 .3MF','m3','.3mf'],['存 .STL','stl','.stl']].filter(g=>o[g[1]]).map(([t,k,x])=>{const b=el('button',{textContent:t});b.onclick=()=>save(o,b,k,x);return b});
+  see.onclick=()=>enlarge(o,v.model);
   A.append(mark(el('article',{className:'card'},el('div',{className:'stage'},cv,hint),el('div',{className:'body'},
-   el('div',{},el('div',{className:'who',textContent:o.c}),el('div',{textContent:[o.i,o.n,o.size].filter(Boolean).join('，')}),el('div',{className:'what',textContent:'交貨：'+day(o.d)+(o.time?'，要印'+o.time:'')+(o.m?'，價格：'+o.m:'')}),el('div',{className:'what',textContent:'進度：'+o.g})),slots,el('div',{className:'go'},see,get))),o));
+   el('div',{},el('div',{className:'who',textContent:o.c}),el('div',{textContent:[o.i,o.n,o.size].filter(Boolean).join('，')}),el('div',{className:'what',textContent:'交貨：'+day(o.d)+(o.time?'，要印'+o.time:'')+(o.m?'，價格：'+o.m:'')}),el('div',{className:'what',textContent:'進度：'+o.g})),slots,el('div',{className:'go'},see,...gets))),o));
   if(!gl){hint.textContent='這台裝置不能顯示 3D';continue}
   unlock(o.model).then(ab=>{v.model=readModel(ab,o.lift);v.dirty=true;hint.textContent=matchMedia('(pointer:coarse)').matches?'用手指轉轉看':'用滑鼠拖著轉';see.disabled=false;cv.dataset.tris=v.model.tris}).catch(()=>{hint.textContent='圖檔打不開，連上網路後再試一次'})}
  const B=el('section',{},el('h2',{},'還在訂製模型',el('span',{textContent:make.length})));if(!make.length)B.append(el('p',{className:'none',textContent:'目前沒有在訂製的。'}));
@@ -93,11 +93,14 @@ function paint(data){
 function enlarge(o,model){if(!big)big=new View($('bcv'),true);big.model=model;big.yaw=Math.PI-.45;big.pitch=.22;big.zoom=1;big.spin=false;mode(false);$('bname').textContent=o.i;$('bsub').textContent=[o.c,o.size].filter(Boolean).join('，');$('big').showModal()}
 const mode=p=>{big.plate=p;big.pitch=p?.7:.22;big.dirty=true;$('whole').setAttribute('aria-pressed',!p);$('plate').setAttribute('aria-pressed',p)};
 $('whole').onclick=()=>mode(false);$('plate').onclick=()=>mode(true);$('bx').onclick=()=>$('big').close();
-async function save(o,b){b.disabled=true;b.textContent='正在準備…';try{const u=URL.createObjectURL(new Blob([await unlock(o.print)],{type:'model/3mf'}));const a=el('a',{href:u,download:o.i+'.gcode.3mf'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('列印檔存好了，用拓竹軟體打開它')}catch(e){toast('拿不到列印檔，連上網路後再試一次')}b.disabled=false;b.textContent='存列印檔'}
+async function save(o,b,k,x){const was=b.textContent;b.disabled=true;b.textContent='準備中…';
+ try{let d=new Blob([await unlock(o[k])]);if(k==='stl')d=await new Response(d.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+  const u=URL.createObjectURL(new Blob([d],{type:k==='stl'?'model/stl':'model/3mf'})),a=el('a',{href:u,download:o.i+x});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast(k==='print'?'列印檔存好了，用拓竹軟體打開它':x.toUpperCase()+' 圖檔存好了')}
+ catch(e){toast('拿不到檔案，連上網路後再試一次')}b.disabled=false;b.textContent=was}
 
 /* ---------- open, lock, refresh ---------- */
 const show=on=>{$('top').hidden=$('main').hidden=!on;$('gate').hidden=on};
-async function refresh(k=keys){const d=JSON.parse(new TextDecoder().decode(await unlock('d.bin',k))),same=JSON.stringify(d.orders);if(same!==shown||$('main').hidden){shown=same;await findNew(d.orders);paint(d)}navigator.serviceWorker?.controller?.postMessage({keep:d.orders.flatMap(o=>[o.model,o.print]).filter(Boolean)});return d}
+async function refresh(k=keys){const d=JSON.parse(new TextDecoder().decode(await unlock('d.bin',k))),same=JSON.stringify(d.orders);if(same!==shown||$('main').hidden){shown=same;await findNew(d.orders);paint(d)}navigator.serviceWorker?.controller?.postMessage({keep:d.orders.flatMap(o=>[o.model,o.print,o.m3,o.stl]).filter(Boolean)});return d}
 async function enter(code){code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==20){$('oops').textContent='鑰匙是 20 個字，再看一次。';return}
  $('open').disabled=true;$('oops').textContent='正在打開…';
  try{const k=await makeKeys(code);await unlock('d.bin',k);keys=k;await refresh();await store('readwrite',s=>s.put(k,'k'));$('code').value='';$('oops').textContent='';show(true)}
