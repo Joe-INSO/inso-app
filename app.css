@@ -22,8 +22,8 @@ h2{font-size:23px;margin-bottom:12px}h2 span{color:var(--hot);margin-left:6px}
 .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}
 .slots div{display:flex;gap:10px;align-items:center;background:var(--up);border-radius:12px;padding:9px 12px;line-height:1.3;font-size:15px}
 .slots i{width:24px;height:24px;border-radius:50%;border:2px solid #fff5ea66;flex:none}.slots b{display:block}
-.go{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.go .main{grid-column:1/-1}
-.go button{padding:0 8px}
+.go{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px}.go .main{grid-column:1/-1}
+.go button{padding:0 4px;white-space:nowrap;font-size:16px}
 .row{display:grid;grid-template-columns:92px 1fr;gap:14px;padding:12px}.row img{width:92px;height:92px;border-radius:12px;object-fit:cover;background:var(--up)}
 .row b{font-size:18px}.row p{font-size:15px;color:var(--soft)}.wait{display:inline-block;color:var(--hot);font-weight:700;font-size:15px}
 .none,.done{color:var(--soft)}.done{grid-column:1/-1}
