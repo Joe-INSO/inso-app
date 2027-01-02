@@ -7,8 +7,8 @@ button:hover{border-color:var(--hot)}:focus-visible{outline:3px solid var(--hot)
 .main{background:var(--orange);border-color:var(--orange);color:#1d0d02}.main:hover{background:var(--hot)}
 h1,h2,h3{line-height:1.25}p{overflow-wrap:anywhere}
 header{max-width:1240px;margin:auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.brand{display:flex;gap:12px;align-items:center}.brand img{width:48px;height:48px;border-radius:12px}.brand h1{font-size:21px}.brand p{color:var(--soft);font-size:14px}
-.acts{display:flex;gap:8px}.quiet{background:none;padding:0 14px;font-size:15px;white-space:nowrap}
+.brand{display:flex;gap:12px;align-items:center}.brand img{width:48px;height:48px;border-radius:12px}.brand h1{font-size:21px;white-space:nowrap}.brand p{color:var(--soft);font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.quiet{background:none;padding:0 14px;font-size:15px;white-space:nowrap}
 main{max-width:1240px;margin:auto;padding:6px 20px 48px;display:grid;gap:32px 28px;align-items:start}
 @media(min-width:900px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.all{grid-column:1/-1}}
 .all{font-size:18px;color:var(--soft)}.all b{color:var(--ink)}

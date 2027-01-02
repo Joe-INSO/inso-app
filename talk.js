@@ -2,7 +2,7 @@
 /* LINE conversation: goes through the owner's own database, locked on both ends. Uses $, el and toast from app.js. */
 let line=null,talk=null;
 async function chatKeys(c){if(!c||line?.id===c.k)return;const raw=await crypto.subtle.importKey('raw',Uint8Array.from(atob(c.k),x=>x.charCodeAt(0)),{name:'HMAC',hash:'SHA-256'},false,['sign']),part=async n=>new Uint8Array(await crypto.subtle.sign('HMAC',raw,new TextEncoder().encode(n)));
- line={id:c.k,e:await crypto.subtle.importKey('raw',await part('enc'),'AES-CBC',false,['encrypt','decrypt']),m:await crypto.subtle.importKey('raw',await part('mac'),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']),
+ line={id:c.k,p:c.p,e:await crypto.subtle.importKey('raw',await part('enc'),'AES-CBC',false,['encrypt','decrypt']),m:await crypto.subtle.importKey('raw',await part('mac'),{name:'HMAC',hash:'SHA-256'},false,['sign','verify']),
   root:c.u+'/r/'+[...(await part('path')).slice(0,24)].map(b=>b.toString(16).padStart(2,'0')).join('')+'/'}}
 const pipe=async(d,T)=>new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new T('gzip'))).arrayBuffer());
 async function seal(o){const iv=crypto.getRandomValues(new Uint8Array(16)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv},line.e,await pipe(new TextEncoder().encode(JSON.stringify(o)),CompressionStream))),a=new Uint8Array(16+c.length);a.set(iv);a.set(c,16);

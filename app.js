@@ -107,13 +107,13 @@ async function save(o,b,k,x){const was=b.textContent;b.disabled=true;b.textConte
 
 /* ---------- open, lock, refresh ---------- */
 const show=on=>{$('top').hidden=$('main').hidden=!on;$('gate').hidden=on};
-async function refresh(k=keys){const d=JSON.parse(new TextDecoder().decode(await unlock('d.bin',k))),same=JSON.stringify(d.orders);if(same!==shown||$('main').hidden){shown=same;await findNew(d.orders);paint(d)}await chatKeys(d.chat).then(loadSets).catch(()=>{});navigator.serviceWorker?.controller?.postMessage({keep:d.orders.flatMap(o=>[o.model,o.m3,o.stl]).filter(Boolean)});return d}
+async function refresh(k=keys){const d=JSON.parse(new TextDecoder().decode(await unlock('d.bin',k))),same=JSON.stringify(d.orders);if(same!==shown||$('main').hidden){shown=same;await findNew(d.orders);paint(d)}await chatKeys(d.chat).then(loadSets).catch(()=>{});bellLook().catch(()=>{});navigator.serviceWorker?.controller?.postMessage({keep:d.orders.flatMap(o=>[o.model,o.m3,o.stl]).filter(Boolean)});return d}
 async function enter(code){code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==20){$('oops').textContent='鑰匙是 20 個字，再看一次。';return}
  $('open').disabled=true;$('oops').textContent='正在打開…';
  try{const k=await makeKeys(code);await unlock('d.bin',k);keys=k;await refresh();await store('readwrite',s=>s.put(k,'k'));$('code').value='';$('oops').textContent='';show(true)}
  catch(e){$('oops').textContent=e.message==='key'?'鑰匙不對，再看一次。':'連不上，檢查網路後再試一次。'}$('open').disabled=false}
 $('open').onclick=()=>enter($('code').value);$('code').onkeydown=e=>{if(e.key==='Enter')enter(e.target.value)};
-$('lock').onclick=async()=>{await store('readwrite',s=>s.delete('k'));keys=null;shown='';sets=null;setAsk={};setPick={};setBox.clear();clearTimeout(setT);setRun++;news.clear();badge();views=[];$('main').textContent='';for(const x of ['big','talk'])if($(x).open)$(x).close();line=null;show(false)};
+$('lock').onclick=async()=>{show(false);await Promise.race([bellOff(),new Promise(r=>setTimeout(r,3000))]);await store('readwrite',s=>s.delete('k'));keys=null;shown='';sets=null;setAsk={};setPick={};setBox.clear();clearTimeout(setT);setRun++;news.clear();badge();views=[];$('main').textContent='';for(const x of ['big','talk'])if($(x).open)$(x).close();line=null;show(false)};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&keys)refresh().catch(()=>{})});setInterval(()=>{if(!document.hidden&&keys)refresh().catch(()=>{})},120000);
 initTalk();
 let ask;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false});$('install').onclick=async()=>{ask.prompt();await ask.userChoice;$('install').hidden=true};addEventListener('appinstalled',()=>$('install').hidden=true);

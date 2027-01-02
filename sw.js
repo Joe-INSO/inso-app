@@ -8,4 +8,6 @@ self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.me
   if(fixed){const h=await c.match(key);if(h)return h}
   try{const r=await fetch(e.request.mode==='navigate'?key:e.request,{cache:fixed?'default':'no-cache'});if(r.ok)c.put(key,r.clone());return r}
   catch(x){const h=await c.match(key);if(h)return h;throw x}}))});
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch(x){}e.waitUntil(self.registration.showNotification(d.t||'印獸訂單',{body:d.b||'',icon:'icon-192.png',lang:'zh-Hant-TW'}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window'}).then(l=>l.length?l[0].focus():clients.openWindow('./')))});
 self.addEventListener('message',e=>{if(e.data&&e.data.keep)caches.open(C).then(async c=>{for(const r of await c.keys())if(/\/[0-9a-f]{16}\.bin$/.test(r.url)&&!e.data.keep.some(k=>r.url.endsWith('/'+k)))c.delete(r)})});
