@@ -39,9 +39,18 @@
  <div id="tlist" tabindex="0" aria-label="LINE 對話"></div>
  <div class="tbox"><textarea id="ttext" rows="1" maxlength="1000" aria-label="回覆客戶" placeholder="回覆客戶"></textarea><button id="tsend" class="main" disabled>傳送</button></div>
 </dialog>
+<dialog id="print" aria-labelledby="pname">
+ <div class="thead"><button id="px" aria-label="回到訂單">←</button><div><b id="pname"></b><span id="psub"></span></div></div>
+ <div id="pbody"><div class="ppic"><img id="ppic" alt="這一盤的樣子" hidden><p id="pwait"></p></div><div id="pfacts"></div><div id="pslots" class="slots"></div></div>
+ <div class="pfoot">
+  <div id="pmay"><p id="pnote" role="status"></p><b id="pcode" hidden></b><button id="pask" class="main">讓這台可以列印</button></div>
+  <div id="pgo" hidden><label><input id="pbed" type="checkbox">熱床已清空</label><div class="two"><button id="pno">先不要</button><button id="pyes" class="main" disabled>確定列印</button></div></div>
+ </div>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="talk.js"></script>
 <script src="sets.js"></script>
+<script src="print.js"></script>
 <script src="bell.js"></script>
 <script src="app.js"></script>
 </body>
